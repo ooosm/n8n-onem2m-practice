@@ -8,22 +8,34 @@ Tested on 2026-11-30 with **n8n 2.49.8** and **Mobius4 v4.25.1**.
 
 ## Start the stack
 
-```bash
-git clone https://github.com/iotketi/mobius4 && cd mobius4
-docker compose up -d                       # Mobius4 + PostgreSQL + MQTT on network mobius4_default
+**Mobius4 from source (default)** — install and run it on your PC as in the Mobius4 README
+(`node mobius4.js`, HTTP port 7599). Then run n8n in Docker:
 
-docker run -d --name n8n --network mobius4_default -p 5678:5678 \
+```bash
+docker run -d --name n8n -p 5678:5678 \
+  --add-host mobius4:host-gateway \
   -v n8n_data:/home/node/.n8n \
-  -e GENERIC_TIMEZONE=Asia/Seoul -e TZ=Asia/Seoul \
   docker.n8n.io/n8nio/n8n:2.49.8
 ```
 
 Open http://localhost:5678 and create the owner account.
 
-- n8n reaches Mobius4 at `http://mobius4:7599/Mobius`; Mobius4 sends notifications to `http://n8n:5678/webhook/...`.
-  The workflows assume these names — keep the container name `n8n`.
-- If you publish n8n on a host port other than 5678, also set `N8N_EDITOR_BASE_URL` and `WEBHOOK_URL`
-  to that address (Google OAuth redirect and the chat approval buttons depend on it).
+- `--add-host mobius4:host-gateway` makes the name `mobius4` inside the n8n container point to your PC,
+  so the workflows reach Mobius4 at `http://mobius4:7599/Mobius` (`Mobius` is the CSEBase name).
+- Mobius4 sends notifications to n8n through the published port: `http://localhost:5678/webhook/...`.
+
+**Mobius4 in Docker instead** — `cd mobius4 && docker compose up -d`, same n8n command. Only one value changes:
+
+| | Mobius4 from source | Mobius4 in Docker |
+|---|---|---|
+| n8n → Mobius4 | `http://mobius4:7599/Mobius` | same (port 7599 is published) |
+| `notifyBase` in workflow 12 (Mobius4 → n8n) | `http://localhost:5678` | `http://host.docker.internal:5678` |
+
+Inside a container `localhost` is the container itself, so a containerised Mobius4 reaches n8n via
+`host.docker.internal`.
+
+If you publish n8n on a host port other than 5678, also set `N8N_EDITOR_BASE_URL` and `WEBHOOK_URL`
+to that address (Google OAuth redirect and the chat approval buttons depend on it).
 
 ## Import a workflow
 
@@ -44,7 +56,7 @@ Workflows that start from a webhook, schedule or chat must be **Published** to r
 |---|---|---|
 | `00-sensor-simulator.json` | 2 | Simulated sensors `sensor1`, `sensor2`: every 10 s on the clock, read the latest command in `{sensor}/ctrl` and create a `<timeSeriesInstance>` in `{sensor}/ts`. Commands (`con` of a contentInstance in `ctrl`): `run`, `stop`, `restart`, `drop N`, `drop-every K` |
 | `11-hello-csebase.json` | 1 | Retrieve `<CSEBase>` |
-| `12-resource-setup.json` | 1 | Create AE → `ctrl` container → `ts` timeSeries → subscription; a second run passes on 4105 (409) |
+| `12-resource-setup.json` | 1 | Create AE → `ctrl` container → `ts` timeSeries → five subscriptions (`nu` = `notifyBase` + `/webhook/<path>`); a second run passes on 4105 (409) |
 | `13-threshold-alert.json` | 1 | Notification receiver → Discord when temperature > 24 °C |
 | `14-sheets-logger.json` | 1 | Notification receiver → Google Sheets row |
 | `21-silent-sensor.json` | 2 | Missing-data notification (`net` 8, `m2m:tsn`) → Discord |
@@ -55,9 +67,9 @@ Workflows that start from a webhook, schedule or chat must be **Published** to r
 | `33-mcp-server.json` | 3 | MCP Server Trigger exposing the read-only oneM2M tools at `/mcp/onem2m` |
 | `34-mcp-client-agent.json` | 3 | Chat agent that gets its tools from the MCP server (n8n as MCP client) |
 
-Workflow 12 creates one sensor per run — change `sensor` / `origin` in its Settings node and run it again
-for `sensor2`. Subscriptions for workflows 14, 21, 22, 32 are created as described in the lecture
-(their `nu` is `http://n8n:5678/webhook/<path>` of the receiving workflow).
+Workflow 12 creates one sensor per run — set `sensor` / `origin` in its Settings node and run it again for
+`sensor2`. It also creates every subscription the labs use: `sub-alert`, `sub-log` (net 3) and
+`sub-missing`, `sub-recover`, `sub-diagnose` (net 8). Publish the receiving workflow when its lab starts.
 
 ## Postman
 

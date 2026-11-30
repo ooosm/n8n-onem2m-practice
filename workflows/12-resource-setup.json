@@ -40,8 +40,8 @@
             },
             {
               "id": "4",
-              "name": "notifyUrl",
-              "value": "http://n8n:5678/webhook/onem2m-notify",
+              "name": "notifyBase",
+              "value": "http://localhost:5678",
               "type": "string"
             }
           ]
@@ -387,16 +387,16 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-alert\",\"nu\":[$('Settings').item.json.notifyUrl],\"enc\":{\"net\":[3] } } }) }}"
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-alert\",\"nu\":[$('Settings').item.json.notifyBase + \"/webhook/onem2m-notify\"],\"enc\":{\"net\":[3] } } }) }}"
       },
-      "name": "Create <subscription>",
+      "name": "Create <subscription> sub-alert",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
         1760,
         0
       ],
-      "id": "Create <subscription>"
+      "id": "Create <subscription> sub-alert"
     },
     {
       "parameters": {
@@ -434,7 +434,7 @@
     },
     {
       "parameters": {
-        "errorMessage": "={{ 'Create <subscription> failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+        "errorMessage": "={{ 'Create <subscription> sub-alert failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
       },
       "name": "Stop (4)",
       "type": "n8n-nodes-base.stopAndError",
@@ -444,6 +444,394 @@
         200
       ],
       "id": "Stop (4)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=23"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-log\",\"nu\":[$('Settings').item.json.notifyBase + \"/webhook/onem2m-log\"],\"enc\":{\"net\":[3] } } }) }}"
+      },
+      "name": "Create <subscription> sub-log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "id": "Create <subscription> sub-log"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (5)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2420,
+        0
+      ],
+      "id": "OK? (5)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <subscription> sub-log failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (5)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        200
+      ],
+      "id": "Stop (5)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=23"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-missing\",\"nu\":[$('Settings').item.json.notifyBase + \"/webhook/onem2m-missing\"],\"enc\":{\"net\":[8],\"md\":{\"num\":1,\"dur\":\"PT1M\" } } } }) }}"
+      },
+      "name": "Create <subscription> sub-missing",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        0
+      ],
+      "id": "Create <subscription> sub-missing"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (6)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2860,
+        0
+      ],
+      "id": "OK? (6)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <subscription> sub-missing failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (6)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3080,
+        200
+      ],
+      "id": "Stop (6)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=23"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-recover\",\"nu\":[$('Settings').item.json.notifyBase + \"/webhook/onem2m-recover\"],\"enc\":{\"net\":[8],\"md\":{\"num\":2,\"dur\":\"PT1M\" } } } }) }}"
+      },
+      "name": "Create <subscription> sub-recover",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3080,
+        0
+      ],
+      "id": "Create <subscription> sub-recover"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (7)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3300,
+        0
+      ],
+      "id": "OK? (7)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <subscription> sub-recover failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (7)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3520,
+        200
+      ],
+      "id": "Stop (7)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=23"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-diagnose\",\"nu\":[$('Settings').item.json.notifyBase + \"/webhook/onem2m-diagnose\"],\"enc\":{\"net\":[8],\"md\":{\"num\":3,\"dur\":\"PT3M\" } } } }) }}"
+      },
+      "name": "Create <subscription> sub-diagnose",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3520,
+        0
+      ],
+      "id": "Create <subscription> sub-diagnose"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (8)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3740,
+        0
+      ],
+      "id": "OK? (8)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <subscription> sub-diagnose failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (8)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        3960,
+        200
+      ],
+      "id": "Stop (8)"
     }
   ],
   "connections": {
@@ -528,14 +916,14 @@
       "main": [
         [
           {
-            "node": "Create <subscription>",
+            "node": "Create <subscription> sub-alert",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Create <subscription>": {
+    "Create <subscription> sub-alert": {
       "main": [
         [
           {
@@ -548,10 +936,98 @@
     },
     "OK? (4)": {
       "main": [
+        [
+          {
+            "node": "Create <subscription> sub-log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <subscription> sub-log": {
+      "main": [
+        [
+          {
+            "node": "OK? (5)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (5)": {
+      "main": [
+        [
+          {
+            "node": "Create <subscription> sub-missing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <subscription> sub-missing": {
+      "main": [
+        [
+          {
+            "node": "OK? (6)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (6)": {
+      "main": [
+        [
+          {
+            "node": "Create <subscription> sub-recover",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <subscription> sub-recover": {
+      "main": [
+        [
+          {
+            "node": "OK? (7)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (7)": {
+      "main": [
+        [
+          {
+            "node": "Create <subscription> sub-diagnose",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <subscription> sub-diagnose": {
+      "main": [
+        [
+          {
+            "node": "OK? (8)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (8)": {
+      "main": [
         [],
         [
           {
-            "node": "Stop (4)",
+            "node": "Stop (8)",
             "type": "main",
             "index": 0
           }
