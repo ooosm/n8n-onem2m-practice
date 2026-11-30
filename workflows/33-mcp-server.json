@@ -1,0 +1,119 @@
+{
+  "name": "33 oneM2M MCP server",
+  "id": "wf33mcp0000001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "path": "onem2m"
+      },
+      "name": "MCP Server Trigger",
+      "type": "@n8n/n8n-nodes-langchain.mcpTrigger",
+      "typeVersion": 2.1,
+      "position": [
+        200,
+        0
+      ],
+      "id": "m",
+      "webhookId": "onem2m-mcp"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieve the latest reading (newest <timeSeriesInstance>) of a sensor from the oneM2M CSE: dgt (YYYYMMDDTHHMMSS UTC) and con.temperature.",
+        "url": "=http://mobius4:7599/Mobius/{{ $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}/ts/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ 'C' + $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'mcp-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "get_latest_reading",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        240
+      ],
+      "id": "t1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieve a sensor's <timeSeries> resource: mdlt (missingDataList, newest first), mdc, pei (ms).",
+        "url": "=http://mobius4:7599/Mobius/{{ $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ 'C' + $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'mcp-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "get_missing_data",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        400,
+        240
+      ],
+      "id": "t2"
+    }
+  ],
+  "connections": {
+    "get_latest_reading": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_missing_data": {
+      "ai_tool": [
+        [
+          {
+            "node": "MCP Server Trigger",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

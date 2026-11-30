@@ -1,0 +1,317 @@
+{
+  "name": "31 oneM2M agent (chat)",
+  "id": "wf31agent00001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {
+          "responseMode": "responseNodes"
+        }
+      },
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ct",
+      "webhookId": "onem2m-agent-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an operator assistant for IoT sensors registered on a oneM2M CSE (Mobius4).\nSensors: sensor1, sensor2. Each sends a temperature reading every 10 seconds into a <timeSeries>.\nUse the tools to look things up; never guess values. Timestamps are UTC in the form YYYYMMDDTHHMMSS.\nOnly send a device command when the user explicitly asks for it.\nA command needs human approval. If it is declined, or the tool does not return a created <contentInstance>,\nsay that the command was NOT sent. Never report an action as done unless a tool result confirms it. Answer briefly."
+        }
+      },
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        260,
+        0
+      ],
+      "id": "ag"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        320
+      ],
+      "id": "lm",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ItAJnMhqqqjm3zKP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "contextWindowLength": 10
+      },
+      "name": "Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        180,
+        320
+      ],
+      "id": "mem"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieve the latest reading (the newest <timeSeriesInstance>) of a sensor from the oneM2M CSE. Returns m2m:tsi with dgt (dataGenerationTime, YYYYMMDDTHHMMSS UTC) and con.temperature.",
+        "method": "GET",
+        "url": "=http://mobius4:7599/Mobius/{{ $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}/ts/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ 'C' + $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'agent-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "get_latest_reading",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        360,
+        320
+      ],
+      "id": "t1"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Retrieve a sensor's <timeSeries> resource. Its attributes include mdlt (missingDataList: expected dataGenerationTimes that never arrived, newest first), mdc (missingDataCurrentNr) and pei (periodicInterval, ms).",
+        "method": "GET",
+        "url": "=http://mobius4:7599/Mobius/{{ $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ 'C' + $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'agent-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "get_missing_data",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        560,
+        320
+      ],
+      "id": "t2"
+    },
+    {
+      "parameters": {
+        "toolDescription": "Send a command to a sensor by creating a <contentInstance> in its 'ctrl' container. Allowed commands: run, stop, restart.",
+        "method": "POST",
+        "url": "=http://mobius4:7599/Mobius/{{ $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}/ctrl",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ 'C' + $fromAI('sensor', 'Sensor name, e.g. sensor1', 'string') }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'agent-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=4"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={ \"m2m:cin\": { \"con\": \"{{ $fromAI('command', 'One of: run, stop, restart', 'string') }}\" } }"
+      },
+      "name": "send_device_command",
+      "type": "n8n-nodes-base.httpRequestTool",
+      "typeVersion": 4.2,
+      "position": [
+        760,
+        520
+      ],
+      "id": "t3"
+    },
+    {
+      "parameters": {
+        "message": "=The agent wants to run {{ $tool.name }} with: {{ JSON.stringify($tool.parameters) }}. Approve?",
+        "approvalOptions": {
+          "values": {
+            "approvalType": "double"
+          }
+        },
+        "options": {}
+      },
+      "name": "Approve device command",
+      "type": "@n8n/n8n-nodes-langchain.chatHitlTool",
+      "typeVersion": 1.3,
+      "position": [
+        760,
+        320
+      ],
+      "id": "hitl",
+      "webhookId": "onem2m-approve"
+    },
+    {
+      "parameters": {
+        "message": "={{ $json.output }}",
+        "options": {}
+      },
+      "name": "Reply",
+      "type": "@n8n/n8n-nodes-langchain.chat",
+      "typeVersion": 1.3,
+      "position": [
+        560,
+        0
+      ],
+      "id": "rp",
+      "webhookId": "onem2m-reply"
+    }
+  ],
+  "connections": {
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_latest_reading": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_missing_data": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "send_device_command": {
+      "ai_tool": [
+        [
+          {
+            "node": "Approve device command",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approve device command": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

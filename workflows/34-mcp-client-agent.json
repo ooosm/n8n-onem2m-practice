@@ -1,0 +1,109 @@
+{
+  "name": "34 Agent using the MCP server",
+  "id": "wf34mcpclient1",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "options": {}
+      },
+      "name": "Chat",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        0
+      ],
+      "id": "ct",
+      "webhookId": "onem2m-mcp-chat"
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are an operator assistant for IoT sensors on a oneM2M CSE. Sensors: sensor1, sensor2.\nYour tools come from an MCP server. Use them; never guess values. Timestamps are UTC YYYYMMDDTHHMMSS. Answer briefly."
+        }
+      },
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        260,
+        0
+      ],
+      "id": "ag"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-3.5-flash-lite",
+        "options": {}
+      },
+      "name": "Gemini",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        100,
+        260
+      ],
+      "id": "lm",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "ItAJnMhqqqjm3zKP",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "endpointUrl": "http://localhost:5678/mcp/onem2m",
+        "serverTransport": "httpStreamable",
+        "options": {}
+      },
+      "name": "oneM2M MCP server",
+      "type": "@n8n/n8n-nodes-langchain.mcpClientTool",
+      "typeVersion": 1.4,
+      "position": [
+        420,
+        260
+      ],
+      "id": "mc"
+    }
+  ],
+  "connections": {
+    "Chat": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "oneM2M MCP server": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

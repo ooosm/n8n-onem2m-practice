@@ -1,0 +1,202 @@
+{
+  "info": {
+    "name": "oneM2M MCP server (n8n) \u2014 lab",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Talk to the n8n MCP Server Trigger (workflow 33) by hand: initialize -> tools/list -> tools/call. Responses arrive as Server-Sent Events (event: message / data: {...})."
+  },
+  "variable": [
+    {
+      "key": "mcpUrl",
+      "value": "http://localhost:5678/mcp/onem2m"
+    },
+    {
+      "key": "mcpSession",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1 initialize",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 1,\n  \"method\": \"initialize\",\n  \"params\": {\n    \"protocolVersion\": \"2025-06-18\",\n    \"capabilities\": {},\n    \"clientInfo\": {\n      \"name\": \"postman\",\n      \"version\": \"1\"\n    }\n  }\n}"
+        },
+        "url": "{{mcpUrl}}",
+        "description": "Starts a session. The server returns its capabilities and an mcp-session-id header, saved for the next requests."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const sid = pm.response.headers.get('mcp-session-id');",
+              "pm.test('session id issued', () => pm.expect(sid).to.be.a('string'));",
+              "pm.collectionVariables.set('mcpSession', sid);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 notifications/initialized",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "mcp-session-id",
+            "value": "{{mcpSession}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"method\": \"notifications/initialized\"\n}"
+        },
+        "url": "{{mcpUrl}}",
+        "description": "A notification (no id): the client says it is ready."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('202 Accepted', () => pm.response.to.have.status(202));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 tools/list",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "mcp-session-id",
+            "value": "{{mcpSession}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 2,\n  \"method\": \"tools/list\"\n}"
+        },
+        "url": "{{mcpUrl}}",
+        "description": "What the AI sees: tool names, descriptions and input schema. These come from the n8n tool nodes."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('lists oneM2M tools', () => pm.expect(pm.response.text()).to.include('get_latest_reading'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "4 tools/call get_latest_reading",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "mcp-session-id",
+            "value": "{{mcpSession}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 3,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"get_latest_reading\",\n    \"arguments\": {\n      \"sensor\": \"sensor1\"\n    }\n  }\n}"
+        },
+        "url": "{{mcpUrl}}",
+        "description": "n8n turns this into GET /Mobius/sensor1/ts/la on Mobius4."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns m2m:tsi', () => pm.expect(pm.response.text()).to.include('m2m:tsi'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "5 tools/call get_missing_data",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json, text/event-stream"
+          },
+          {
+            "key": "mcp-session-id",
+            "value": "{{mcpSession}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"jsonrpc\": \"2.0\",\n  \"id\": 4,\n  \"method\": \"tools/call\",\n  \"params\": {\n    \"name\": \"get_missing_data\",\n    \"arguments\": {\n      \"sensor\": \"sensor2\"\n    }\n  }\n}"
+        },
+        "url": "{{mcpUrl}}",
+        "description": "n8n turns this into GET /Mobius/sensor2/ts \u2014 look at mdlt and mdc."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('returns m2m:ts', () => pm.expect(pm.response.text()).to.include('m2m:ts'));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

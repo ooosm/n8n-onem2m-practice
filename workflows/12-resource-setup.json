@@ -1,0 +1,562 @@
+{
+  "name": "12 Resource setup",
+  "id": "wf12setup00001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "m"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "1",
+              "name": "base",
+              "value": "http://mobius4:7599/Mobius",
+              "type": "string"
+            },
+            {
+              "id": "2",
+              "name": "sensor",
+              "value": "sensor1",
+              "type": "string"
+            },
+            {
+              "id": "3",
+              "name": "origin",
+              "value": "Csensor1",
+              "type": "string"
+            },
+            {
+              "id": "4",
+              "name": "notifyUrl",
+              "value": "http://n8n:5678/webhook/onem2m-notify",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        220,
+        0
+      ],
+      "id": "st"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=2"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:ae\":{\"rn\":$('Settings').item.json.sensor,\"api\":\"Nsensor\",\"rr\":true,\"srv\":[\"4\"] } }) }}"
+      },
+      "name": "Create <AE>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "Create <AE>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (1)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "OK? (1)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <AE> failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (1)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        880,
+        200
+      ],
+      "id": "Stop (1)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=3"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:cnt\":{\"rn\":\"ctrl\" } }) }}"
+      },
+      "name": "Create control <container>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "Create control <container>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (2)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "OK? (2)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create control <container> failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (2)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1320,
+        200
+      ],
+      "id": "Stop (2)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=29"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:ts\":{\"rn\":\"ts\",\"pei\":10000,\"peid\":2000,\"mdd\":true,\"mdt\":5000 } }) }}"
+      },
+      "name": "Create <timeSeries>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "Create <timeSeries>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (3)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1540,
+        0
+      ],
+      "id": "OK? (3)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <timeSeries> failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (3)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        1760,
+        200
+      ],
+      "id": "Stop (3)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Settings').item.json.base }}/{{ $('Settings').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Settings').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=23"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"m2m:sub\":{\"rn\":\"sub-alert\",\"nu\":[$('Settings').item.json.notifyUrl],\"enc\":{\"net\":[3] } } }) }}"
+      },
+      "name": "Create <subscription>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "id": "Create <subscription>"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c",
+              "leftValue": "={{ [201, 409].includes($json.statusCode) }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "OK? (4)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1980,
+        0
+      ],
+      "id": "OK? (4)"
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ 'Create <subscription> failed: ' + $json.headers['x-m2m-rsc'] + ' ' + JSON.stringify($json.body) }}"
+      },
+      "name": "Stop (4)",
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2200,
+        200
+      ],
+      "id": "Stop (4)"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Create <AE>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <AE>": {
+      "main": [
+        [
+          {
+            "node": "OK? (1)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (1)": {
+      "main": [
+        [
+          {
+            "node": "Create control <container>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create control <container>": {
+      "main": [
+        [
+          {
+            "node": "OK? (2)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (2)": {
+      "main": [
+        [
+          {
+            "node": "Create <timeSeries>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <timeSeries>": {
+      "main": [
+        [
+          {
+            "node": "OK? (3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (3)": {
+      "main": [
+        [
+          {
+            "node": "Create <subscription>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create <subscription>": {
+      "main": [
+        [
+          {
+            "node": "OK? (4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OK? (4)": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Stop (4)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

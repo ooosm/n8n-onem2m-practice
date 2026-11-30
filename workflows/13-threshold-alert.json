@@ -1,0 +1,128 @@
+{
+  "name": "13 Threshold alert",
+  "id": "wf13alert00001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onem2m-notify",
+        "options": {}
+      },
+      "name": "Notification receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "wh",
+      "webhookId": "onem2m-notify"
+    },
+    {
+      "parameters": {
+        "jsCode": "// A notification is an HTTP POST whose body is m2m:sgn.\n// Requests without notificationEvent (e.g. subscription deletion) carry no reading.\nconst sgn = $json.body['m2m:sgn'];\nconst tsi = sgn?.nev?.rep?.['m2m:tsi'];\nif (!tsi) return [];\nreturn [{ json: {\n  sensor: sgn.sur.split('/')[1],\n  time: tsi.dgt,\n  temperature: tsi.con.temperature,\n} }];"
+      },
+      "name": "Parse notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "pc"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "t",
+              "leftValue": "={{ $json.temperature }}",
+              "rightValue": 24,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Over 24 \u00b0C?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "if"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=[{{ $json.sensor }}] temperature {{ $json.temperature }} \u00b0C exceeds 24 \u00b0C (dgt {{ $json.time }})",
+        "options": {}
+      },
+      "name": "Alert on Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        660,
+        -80
+      ],
+      "id": "dc",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "discordWh00001",
+          "name": "Discord onem2m-test"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Notification receiver": {
+      "main": [
+        [
+          {
+            "node": "Parse notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse notification": {
+      "main": [
+        [
+          {
+            "node": "Over 24 \u00b0C?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Over 24 \u00b0C?": {
+      "main": [
+        [
+          {
+            "node": "Alert on Discord",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  }
+}

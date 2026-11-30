@@ -1,0 +1,401 @@
+{
+  "name": "23 AI dataset logger",
+  "id": "wf23dataset001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "7/10 * * * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every 10 s (+7 s)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        100
+      ],
+      "id": "t"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The slot being logged: the 10-second grid instant 7 s ago.\n// By now the CSE has either received that reading or (after missingDataDetectTimer, 5 s) declared it missing.\nconst PERIOD_MS = 10000;\nconst d = new Date(Math.floor((Date.now() - 7000) / PERIOD_MS) * PERIOD_MS);\nconst p = (n) => String(n).padStart(2, '0');\nconst slot = `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;\nreturn [{ json: { slot, time: d.toISOString().replace('.000', '') } }];"
+      },
+      "name": "Slot",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ],
+      "id": "s"
+    },
+    {
+      "parameters": {
+        "url": "http://mobius4:7599/Mobius/sensor1/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor1"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "sensor1 <timeSeries>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "a0"
+    },
+    {
+      "parameters": {
+        "url": "http://mobius4:7599/Mobius/sensor1/ts/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor1"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "sensor1 latest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "b0"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The CSE's own verdict: is this slot in the <timeSeries> missingDataList?\nconst slot = $('Slot').item.json.slot;\nconst mdlt = $('sensor1 <timeSeries>').item.json['m2m:ts'].mdlt ?? [];\nconst tsi = $json['m2m:tsi'];\nlet value;\nif (mdlt.includes(slot)) value = 'missing';\nelse if (tsi && tsi.dgt === slot) value = tsi.con.temperature;\nelse value = '';            // not yet decided\nreturn [{ json: { sensor1: value } }];"
+      },
+      "name": "sensor1 value",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "c0"
+    },
+    {
+      "parameters": {
+        "url": "http://mobius4:7599/Mobius/sensor2/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor2"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "sensor2 <timeSeries>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        200
+      ],
+      "id": "a1"
+    },
+    {
+      "parameters": {
+        "url": "http://mobius4:7599/Mobius/sensor2/ts/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor2"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "sensor2 latest",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ],
+      "id": "b1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// The CSE's own verdict: is this slot in the <timeSeries> missingDataList?\nconst slot = $('Slot').item.json.slot;\nconst mdlt = $('sensor2 <timeSeries>').item.json['m2m:ts'].mdlt ?? [];\nconst tsi = $json['m2m:tsi'];\nlet value;\nif (mdlt.includes(slot)) value = 'missing';\nelse if (tsi && tsi.dgt === slot) value = tsi.con.temperature;\nelse value = '';            // not yet decided\nreturn [{ json: { sensor2: value } }];"
+      },
+      "name": "sensor2 value",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ],
+      "id": "c1"
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineByPosition",
+        "options": {}
+      },
+      "name": "Merge",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1100,
+        100
+      ],
+      "id": "m"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Merge gave one item with both sensor columns; add the time column.\nreturn [{ json: { time: $('Slot').item.json.time, ...$json } }];"
+      },
+      "name": "Row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ],
+      "id": "r"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR_SPREADSHEET_ID>",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "dataset",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Append to dataset",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        100
+      ],
+      "id": "g",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gsheetsOauth001",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every 10 s (+7 s)": {
+      "main": [
+        [
+          {
+            "node": "Slot",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Slot": {
+      "main": [
+        [
+          {
+            "node": "sensor1 <timeSeries>",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "sensor2 <timeSeries>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor1 <timeSeries>": {
+      "main": [
+        [
+          {
+            "node": "sensor1 latest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor1 latest": {
+      "main": [
+        [
+          {
+            "node": "sensor1 value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor1 value": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor2 <timeSeries>": {
+      "main": [
+        [
+          {
+            "node": "sensor2 latest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor2 latest": {
+      "main": [
+        [
+          {
+            "node": "sensor2 value",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "sensor2 value": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Row": {
+      "main": [
+        [
+          {
+            "node": "Append to dataset",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

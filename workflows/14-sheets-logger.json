@@ -1,0 +1,98 @@
+{
+  "name": "14 Sheets logger",
+  "id": "wf14sheets0001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onem2m-log",
+        "options": {}
+      },
+      "name": "Notification receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "wh",
+      "webhookId": "onem2m-log"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Turn the notification into one spreadsheet row.\n// oneM2M timestamps are YYYYMMDDTHHMMSS (UTC); make them readable ISO-8601.\nconst sgn = $json.body['m2m:sgn'];\nconst tsi = sgn?.nev?.rep?.['m2m:tsi'];\nif (!tsi) return [];\nconst t = tsi.dgt;\nconst time = `${t.slice(0,4)}-${t.slice(4,6)}-${t.slice(6,8)}T${t.slice(9,11)}:${t.slice(11,13)}:${t.slice(13,15)}Z`;\nreturn [{ json: { time, sensor: sgn.sur.split('/')[1], temperature: tsi.con.temperature } }];"
+      },
+      "name": "To row",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "<YOUR_SPREADSHEET_ID>",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Sheet1",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "name": "Log to Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        440,
+        0
+      ],
+      "id": "gs",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "gsheetsOauth001",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Notification receiver": {
+      "main": [
+        [
+          {
+            "node": "To row",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "To row": {
+      "main": [
+        [
+          {
+            "node": "Log to Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

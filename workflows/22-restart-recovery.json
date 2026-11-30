@@ -1,0 +1,305 @@
+{
+  "name": "22 Restart and verify recovery",
+  "id": "wf22recover001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onem2m-recover",
+        "options": {}
+      },
+      "name": "Missing-data receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "wh",
+      "webhookId": "onem2m-recover"
+    },
+    {
+      "parameters": {
+        "jsCode": "const sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\n// The CSE notifies when the counter reaches md.num (T2) AND again for every further gap in the\n// same window (T3). Act only on the first one, otherwise every gap sends another restart.\nconst THRESHOLD = 2;            // must match enc.md.num of the subscription\nif (tsn.mdc !== THRESHOLD) return [];\n// mdlt is newest first: the most recent gap is mdlt[0]\nreturn [{ json: { sensor: sgn.sur.split('/')[1], lastMissing: tsn.mdlt[0], count: tsn.mdc } }];"
+      },
+      "name": "Parse m2m:tsn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "p"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=http://mobius4:7599/Mobius/{{ $json.sensor }}/ctrl",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor1"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=4"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\"m2m:cin\": {\"con\": \"restart\"} }",
+        "options": {}
+      },
+      "name": "Send restart command",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "r"
+    },
+    {
+      "parameters": {
+        "amount": 30
+      },
+      "name": "Wait 30 s",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        0
+      ],
+      "id": "w",
+      "webhookId": "wait-22"
+    },
+    {
+      "parameters": {
+        "url": "=http://mobius4:7599/Mobius/{{ $('Parse m2m:tsn').item.json.sensor }}/ts/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "Csensor1"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Read latest <tsi>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "g"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Recovered = the latest reading is newer than the last gap we were told about.\n// Both are oneM2M timestamps (YYYYMMDDTHHMMSS), so string comparison is time order.\nconst latest = $json['m2m:tsi']?.dgt ?? '';\nconst { sensor, lastMissing } = $('Parse m2m:tsn').item.json;\nreturn [{ json: { sensor, lastMissing, latest, recovered: latest > lastMissing } }];"
+      },
+      "name": "Recovered?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ],
+      "id": "c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "t",
+              "leftValue": "={{ $json.recovered }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "If recovered",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
+        0
+      ],
+      "id": "i"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=\u2705 [{{ $json.sensor }}] recovered after restart (latest reading {{ $json.latest }})",
+        "options": {}
+      },
+      "name": "Report recovered",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -100
+      ],
+      "id": "d1",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "discordWh00001",
+          "name": "Discord onem2m-test"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=\ud83d\udea8 [{{ $json.sensor }}] still silent after restart (last gap {{ $json.lastMissing }}) \u2014 manual check needed",
+        "options": {}
+      },
+      "name": "Escalate to a person",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        100
+      ],
+      "id": "d2",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "discordWh00001",
+          "name": "Discord onem2m-test"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Missing-data receiver": {
+      "main": [
+        [
+          {
+            "node": "Parse m2m:tsn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse m2m:tsn": {
+      "main": [
+        [
+          {
+            "node": "Send restart command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send restart command": {
+      "main": [
+        [
+          {
+            "node": "Wait 30 s",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait 30 s": {
+      "main": [
+        [
+          {
+            "node": "Read latest <tsi>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read latest <tsi>": {
+      "main": [
+        [
+          {
+            "node": "Recovered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recovered?": {
+      "main": [
+        [
+          {
+            "node": "If recovered",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If recovered": {
+      "main": [
+        [
+          {
+            "node": "Report recovered",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escalate to a person",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

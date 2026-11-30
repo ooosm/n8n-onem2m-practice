@@ -1,0 +1,257 @@
+{
+  "name": "00 Sensor simulator",
+  "id": "sim00000000001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "*/10 * * * * *"
+            }
+          ]
+        }
+      },
+      "name": "Every 10 s on the clock",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "a1"
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per simulated sensor. Each sensor is an <AE> with a ctrl <container> and a <timeSeries> 'ts'\n// (create them with workflow 12). Add a name here to simulate another sensor.\nconst BASE = 'http://mobius4:7599/Mobius';\nreturn ['sensor1', 'sensor2'].map((sensor) => ({ json: { base: BASE, sensor, origin: 'C' + sensor } }));"
+      },
+      "name": "Sensors",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "a2"
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.base }}/{{ $json.sensor }}/ctrl/la",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Sensors').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'sim-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "Read latest command",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "a3"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// Device state = latest command <contentInstance> in this sensor's control container.\n// No command yet (4004) means \"run\". Counters are kept per sensor.\nconst all = $getWorkflowStaticData('global');\nconst sensor = $('Sensors').item.json.sensor;\nconst st = (all[sensor] ??= {});\nconst cin = $json['m2m:cin'];\nconst cmd = cin ? String(cin.con).trim() : 'run';\nconst ri = cin ? cin.ri : null;\nif (ri !== st.lastRi) {            // a new command arrived: reset counters\n  st.lastRi = ri;\n  st.tick = 0;\n  st.dropLeft = cmd.startsWith('drop ') ? Number(cmd.split(' ')[1]) : 0;\n}\nst.tick = (st.tick || 0) + 1;\nlet send = true;\nif (cmd === 'stop') send = false;\nelse if (cmd.startsWith('drop ')) { if (st.dropLeft > 0) { st.dropLeft--; send = false; } }\nelse if (cmd.startsWith('drop-every ')) { send = st.tick % Number(cmd.split(' ')[1]) !== 0; }\nreturn { json: { send, cmd } };"
+      },
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ],
+      "id": "a4"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        880,
+        0
+      ],
+      "id": "a5"
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForEachItem",
+        "jsCode": "// The sensor samples on a fixed 10-second grid and the trigger fires exactly on it,\n// so dataGenerationTime is the grid instant: in phase with periodicInterval.\n// Format must be absolute YYYYMMDDTHHMMSS (UTC) for Mobius4.\nconst PERIOD_MS = 10000;\nconst d = new Date(Math.floor(Date.now() / PERIOD_MS) * PERIOD_MS);\nconst p = (n) => String(n).padStart(2, '0');\nconst dgt = `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}T${p(d.getUTCHours())}${p(d.getUTCMinutes())}${p(d.getUTCSeconds())}`;\nconst temperature = Math.round((20 + Math.random() * 5) * 10) / 10;\nreturn { json: { 'm2m:tsi': { dgt, con: { temperature } } } };"
+      },
+      "name": "Make reading",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        -80
+      ],
+      "id": "a6"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Sensors').item.json.base }}/{{ $('Sensors').item.json.sensor }}/ts",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "={{ $('Sensors').item.json.origin }}"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'sim-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json;ty=30"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "name": "Create <tsi>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -80
+      ],
+      "id": "a7"
+    }
+  ],
+  "connections": {
+    "Every 10 s on the clock": {
+      "main": [
+        [
+          {
+            "node": "Sensors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sensors": {
+      "main": [
+        [
+          {
+            "node": "Read latest command",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read latest command": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send?": {
+      "main": [
+        [
+          {
+            "node": "Make reading",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Make reading": {
+      "main": [
+        [
+          {
+            "node": "Create <tsi>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

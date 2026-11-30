@@ -1,0 +1,68 @@
+{
+  "name": "11 Hello CSEBase",
+  "id": "wf11hello00001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {},
+      "name": "When clicking 'Execute workflow'",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "m"
+    },
+    {
+      "parameters": {
+        "url": "http://mobius4:7599/Mobius",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-M2M-Origin",
+              "value": "CAdmin"
+            },
+            {
+              "name": "X-M2M-RI",
+              "value": "={{ 'req-' + $now.toMillis() }}"
+            },
+            {
+              "name": "X-M2M-RVI",
+              "value": "4"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Retrieve <CSEBase>",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "id": "Retrieve <CSEBase>"
+    }
+  ],
+  "connections": {
+    "When clicking 'Execute workflow'": {
+      "main": [
+        [
+          {
+            "node": "Retrieve <CSEBase>",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}

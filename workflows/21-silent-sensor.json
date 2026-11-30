@@ -1,0 +1,83 @@
+{
+  "name": "21 Silent sensor alert",
+  "id": "wf21silent0001",
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "onem2m-missing",
+        "options": {}
+      },
+      "name": "Missing-data receiver",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "wh",
+      "webhookId": "onem2m-missing"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Missing-data notification: notificationEventType 8, representation m2m:tsn\n// mdlt = expected dataGenerationTimes that never arrived, mdc = how many\nconst sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\nreturn [{ json: {\n  sensor: sgn.sur.split('/')[1],\n  count: tsn.mdc,\n  missing: tsn.mdlt,\n} }];"
+      },
+      "name": "Parse m2m:tsn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "c"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=\u26a0\ufe0f [{{ $json.sensor }}] {{ $json.count }} data point(s) missing: {{ $json.missing.join(', ') }}",
+        "options": {}
+      },
+      "name": "Alert on Discord",
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "dc",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "discordWh00001",
+          "name": "Discord onem2m-test"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Missing-data receiver": {
+      "main": [
+        [
+          {
+            "node": "Parse m2m:tsn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse m2m:tsn": {
+      "main": [
+        [
+          {
+            "node": "Alert on Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
