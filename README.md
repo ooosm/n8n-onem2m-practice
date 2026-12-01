@@ -40,6 +40,8 @@ to that address (Google OAuth redirect and the chat approval buttons depend on i
 ## Import a workflow
 
 Overview › **Create workflow ▾** › **Import from file** → `workflows/NN-*.json`.
+
+Updating to a newer file? Delete (archive) the old workflow first and import again from the Overview page. Importing from inside an open workflow adds the nodes to that canvas, so you end up with two copies side by side (`Settings` and `Settings1`).
 Nodes that need a credential show a warning — select your own:
 
 | Credential | Used by |
