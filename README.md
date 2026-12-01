@@ -42,6 +42,8 @@ to that address (Google OAuth redirect and the chat approval buttons depend on i
 Overview › **Create workflow ▾** › **Import from file** → `workflows/NN-*.json`.
 
 Updating to a newer file? Delete (archive) the old workflow first and import again from the Overview page. Importing from inside an open workflow adds the nodes to that canvas, so you end up with two copies side by side (`Settings` and `Settings1`).
+
+After importing, open each Webhook node and check **Path**: the import can replace it with a random value, and then Mobius4's notifications never arrive. Set it back to `onem2m-notify` (13), `onem2m-log` (14), `onem2m-missing` (21), `onem2m-recover` (22) or `onem2m-diagnose` (32), then Publish.
 Nodes that need a credential show a warning — select your own:
 
 | Credential | Used by |
@@ -74,6 +76,8 @@ It also creates every subscription the labs use: `sub-alert`, `sub-log` (net 3) 
 `sub-missing`, `sub-recover`, `sub-diagnose` (net 8). Publish the receiving workflow when its lab starts.
 
 ## Postman
+
+`postman/onem2m-simulator.postman_collection.json` — send commands (stop, run, drop 3, drop-every 5) to sensor1 of the simulator (workflow 00).
 
 `postman/onem2m-mcp.postman_collection.json` — talk to the MCP server (workflow 33) by hand:
 `initialize` (saves `mcp-session-id`) → `notifications/initialized` → `tools/list` → `tools/call` ×2.

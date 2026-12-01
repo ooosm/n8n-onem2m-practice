@@ -1,0 +1,182 @@
+{
+  "info": {
+    "name": "oneM2M simulator commands (sensor1)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:7599/Mobius"
+    }
+  ],
+  "item": [
+    {
+      "name": "stop",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-M2M-Origin",
+            "value": "Csensor1"
+          },
+          {
+            "key": "X-M2M-RI",
+            "value": "sim-cmd"
+          },
+          {
+            "key": "X-M2M-RVI",
+            "value": "4"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json;ty=4"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"m2m:cin\": {\"con\": \"stop\"}}"
+        },
+        "url": {
+          "raw": "{{base}}/sensor1/ctrl",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "sensor1",
+            "ctrl"
+          ]
+        }
+      }
+    },
+    {
+      "name": "run",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-M2M-Origin",
+            "value": "Csensor1"
+          },
+          {
+            "key": "X-M2M-RI",
+            "value": "sim-cmd"
+          },
+          {
+            "key": "X-M2M-RVI",
+            "value": "4"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json;ty=4"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"m2m:cin\": {\"con\": \"run\"}}"
+        },
+        "url": {
+          "raw": "{{base}}/sensor1/ctrl",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "sensor1",
+            "ctrl"
+          ]
+        }
+      }
+    },
+    {
+      "name": "drop 3",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-M2M-Origin",
+            "value": "Csensor1"
+          },
+          {
+            "key": "X-M2M-RI",
+            "value": "sim-cmd"
+          },
+          {
+            "key": "X-M2M-RVI",
+            "value": "4"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json;ty=4"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"m2m:cin\": {\"con\": \"drop 3\"}}"
+        },
+        "url": {
+          "raw": "{{base}}/sensor1/ctrl",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "sensor1",
+            "ctrl"
+          ]
+        }
+      }
+    },
+    {
+      "name": "drop-every 5",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-M2M-Origin",
+            "value": "Csensor1"
+          },
+          {
+            "key": "X-M2M-RI",
+            "value": "sim-cmd"
+          },
+          {
+            "key": "X-M2M-RVI",
+            "value": "4"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json;ty=4"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"m2m:cin\": {\"con\": \"drop-every 5\"}}"
+        },
+        "url": {
+          "raw": "{{base}}/sensor1/ctrl",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "sensor1",
+            "ctrl"
+          ]
+        }
+      }
+    }
+  ]
+}
