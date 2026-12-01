@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\nconst THRESHOLD = 3;            // = enc.md.num of sub-diagnose; ignore the per-gap repeats (T3)\nif (tsn.mdc !== THRESHOLD) return [];\nreturn [{ json: { sensor: sgn.sur.split('/')[1], mdlt: tsn.mdlt } }];"
+        "jsCode": "const sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\nconst THRESHOLD = 3;            // = enc.md.num of sub-diagnose\nif (tsn.mdc < THRESHOLD) return [];\nconst sensor = sgn.sur.split('/')[1];\n// the counter keeps growing while data stays missing, so mdc may already be above 3 when we first see it:\n// accept anything >= 3, but diagnose each sensor only once per 3 minutes\nconst seen = $getWorkflowStaticData('global');\nif (Date.now() - (seen[sensor] ?? 0) < 180000) return [];\nseen[sensor] = Date.now();\nreturn [{ json: { sensor, mdlt: tsn.mdlt } }];"
       },
       "name": "Parse m2m:tsn",
       "type": "n8n-nodes-base.code",

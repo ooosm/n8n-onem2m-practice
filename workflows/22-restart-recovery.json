@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\n// The CSE notifies when the counter reaches md.num (T2) AND again for every further gap in the\n// same window (T3). Act only on the first one, otherwise every gap sends another restart.\nconst THRESHOLD = 2;            // must match enc.md.num of the subscription\nif (tsn.mdc !== THRESHOLD) return [];\n// mdlt is newest first: the most recent gap is mdlt[0]\nreturn [{ json: { sensor: sgn.sur.split('/')[1], lastMissing: tsn.mdlt[0], count: tsn.mdc } }];"
+        "jsCode": "const sgn = $json.body['m2m:sgn'];\nconst tsn = sgn?.nev?.rep?.['m2m:tsn'];\nif (!tsn) return [];\n// The CSE notifies when the counter reaches md.num AND again for every further gap in the\n// same window. Act only on the first one, otherwise every gap sends another restart.\nconst THRESHOLD = 2;            // must match enc.md.num of the subscription\nif (tsn.mdc !== THRESHOLD) return [];\n// mdlt is newest first: the most recent gap is mdlt[0]\nreturn [{ json: { sensor: sgn.sur.split('/')[1], lastMissing: tsn.mdlt[0], count: tsn.mdc } }];"
       },
       "name": "Parse m2m:tsn",
       "type": "n8n-nodes-base.code",
