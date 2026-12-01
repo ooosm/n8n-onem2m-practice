@@ -177,6 +177,48 @@
           ]
         }
       }
+    },
+    {
+      "name": "drop 3 (sensor2)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-M2M-Origin",
+            "value": "Csensor2"
+          },
+          {
+            "key": "X-M2M-RI",
+            "value": "sim-cmd"
+          },
+          {
+            "key": "X-M2M-RVI",
+            "value": "4"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json;ty=4"
+          },
+          {
+            "key": "Accept",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"m2m:cin\": {\"con\": \"drop 3\"}}"
+        },
+        "url": {
+          "raw": "{{base}}/sensor2/ctrl",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "sensor2",
+            "ctrl"
+          ]
+        }
+      }
     }
   ]
 }
