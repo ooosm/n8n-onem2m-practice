@@ -56,7 +56,7 @@ Workflows that start from a webhook, schedule or chat must be **Published** to r
 |---|---|---|
 | `00-sensor-simulator.json` | 2 | Simulated sensors `sensor1`, `sensor2`: every 10 s on the clock, read the latest command in `{sensor}/ctrl` and create a `<timeSeriesInstance>` in `{sensor}/ts`. Commands (`con` of a contentInstance in `ctrl`): `run`, `stop`, `restart`, `drop N`, `drop-every K` |
 | `11-hello-csebase.json` | 1 | Retrieve `<CSEBase>` |
-| `12-resource-setup.json` | 1 | Create AE → `ctrl` container → `ts` timeSeries → five subscriptions (`nu` = `notifyBase` + `/webhook/<path>`); a second run passes on 4105 (409) |
+| `12-resource-setup.json` | 1 | Create AE → `ctrl` container → `ts` timeSeries → five subscriptions (`nu` = `notifyBase` + `/webhook/<path>`); one run builds `sensor1` and `sensor2`; a second run passes on 4105 (409); any other status stops with a message |
 | `13-threshold-alert.json` | 1 | Notification receiver → Discord when temperature > 24 °C |
 | `14-sheets-logger.json` | 1 | Notification receiver → Google Sheets row |
 | `21-silent-sensor.json` | 2 | Missing-data notification (`net` 8, `m2m:tsn`) → Discord |
@@ -67,8 +67,8 @@ Workflows that start from a webhook, schedule or chat must be **Published** to r
 | `33-mcp-server.json` | 3 | MCP Server Trigger exposing the read-only oneM2M tools at `/mcp/onem2m` |
 | `34-mcp-client-agent.json` | 3 | Chat agent that gets its tools from the MCP server (n8n as MCP client) |
 
-Workflow 12 creates one sensor per run — set `sensor` / `origin` in its Settings node and run it again for
-`sensor2`. It also creates every subscription the labs use: `sub-alert`, `sub-log` (net 3) and
+Workflow 12 creates both sensors (`sensor1`, `sensor2`) in one run — add a name to the list in its Settings node for more. Run order: 12 → 00 → 13 → 14.
+It also creates every subscription the labs use: `sub-alert`, `sub-log` (net 3) and
 `sub-missing`, `sub-recover`, `sub-diagnose` (net 8). Publish the receiving workflow when its lab starts.
 
 ## Postman

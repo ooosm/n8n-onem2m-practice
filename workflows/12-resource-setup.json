@@ -18,39 +18,11 @@
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
-            {
-              "id": "1",
-              "name": "base",
-              "value": "http://mobius4:7599/Mobius",
-              "type": "string"
-            },
-            {
-              "id": "2",
-              "name": "sensor",
-              "value": "sensor1",
-              "type": "string"
-            },
-            {
-              "id": "3",
-              "name": "origin",
-              "value": "Csensor1",
-              "type": "string"
-            },
-            {
-              "id": "4",
-              "name": "notifyBase",
-              "value": "http://localhost:5678",
-              "type": "string"
-            }
-          ]
-        },
-        "options": {}
+        "jsCode": "// One item per sensor. Add a name here to create another sensor.\nconst base = 'http://mobius4:7599/Mobius';\nconst notifyBase = 'http://localhost:5678';   // where Mobius4 reaches n8n (see the setup slides)\nreturn ['sensor1', 'sensor2'].map((sensor) => ({ json: { base, sensor, origin: 'C' + sensor, notifyBase } }));"
       },
       "name": "Settings",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
       "position": [
         220,
         0
@@ -876,6 +848,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Stop (1)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -895,6 +874,13 @@
         [
           {
             "node": "Create <timeSeries>",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop (2)",
             "type": "main",
             "index": 0
           }
@@ -920,6 +906,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Stop (3)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -939,6 +932,13 @@
         [
           {
             "node": "Create <subscription> sub-log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop (4)",
             "type": "main",
             "index": 0
           }
@@ -964,6 +964,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Stop (5)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -986,6 +993,13 @@
             "type": "main",
             "index": 0
           }
+        ],
+        [
+          {
+            "node": "Stop (6)",
+            "type": "main",
+            "index": 0
+          }
         ]
       ]
     },
@@ -1005,6 +1019,13 @@
         [
           {
             "node": "Create <subscription> sub-diagnose",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop (7)",
             "type": "main",
             "index": 0
           }
